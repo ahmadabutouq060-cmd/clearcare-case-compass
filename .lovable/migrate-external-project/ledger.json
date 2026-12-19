@@ -1,0 +1,14 @@
+[
+  {"capability":"code","source":"Uploaded clearcare-shift-bridge-main_1.zip","outcome":"TanStack Start application copied onto this project's pinned stack; source .env excluded.","status":"implemented","next_action":"None"},
+  {"capability":"schema","source":"Source migrations 0000-0010","outcome":"Applied unchanged, in order, as one migration.","status":"verified","next_action":"None"},
+  {"capability":"records","source":"No record export in the archive","outcome":"Only seed rows from the migrations exist (universities, open invitations, demonstration cases). Live records of the original project are not here.","status":"pending","next_action":"Owner supplies CSV or JSON exports from the original project."},
+  {"capability":"auth identities","source":"Lovable Cloud accounts in source; no user export","outcome":"Replaced with Lovable Auth hosted sign-in (email and password, email code, Google, Lovable). No users moved; everyone creates a new account.","status":"implemented","next_action":"Import users if an export is supplied."},
+  {"capability":"authorization","source":"user_roles, RLS, server role helpers","outcome":"Restored with the schema, unchanged.","status":"implemented","next_action":"Check owner, doctor and student screens with real accounts."},
+  {"capability":"public images","source":"15 bundled WebP files","outcome":"Kept as real files in src/assets.","status":"implemented","next_action":"None"},
+  {"capability":"private uploaded file bytes","source":"case-media bucket; no bytes in archive","outcome":"Private bucket created (10 MB, images only) with the source policies.","status":"implemented","next_action":"Test a real doctor upload."},
+  {"capability":"external providers","source":"Lovable AI Gateway","outcome":"AI Gateway enabled and types generated for the existing models.","status":"implemented","next_action":"Exercise a patient interview with a real account."},
+  {"capability":"invitations and suspension","source":"Account-system admin calls","outcome":"Rewritten on the Identity API; invitations work only from the published app.","status":"implemented","next_action":"Publish, then send an invitation."},
+  {"capability":"webhooks and schedules","source":"None detected","outcome":"None.","status":"not_detected","next_action":"None"},
+  {"capability":"secrets","source":"Source .env excluded","outcome":"This project's own managed configuration is used.","status":"verified","next_action":"None"},
+  {"capability":"cutover","source":"clearcare-shift-bridge.lovable.app","outcome":"This project is not published.","status":"pending","next_action":"Owner publishes when ready."}
+]
