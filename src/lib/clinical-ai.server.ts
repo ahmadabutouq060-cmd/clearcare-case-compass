@@ -1,5 +1,6 @@
 import {
   streamResponse,
+  generateEmbeddings,
   generateSpeech,
   transcribeAudio,
   GatewayError,
@@ -301,5 +302,29 @@ export async function transcribe(file: Blob, lang: Lang) {
     return (typeof result === "string" ? result : result.text).trim();
   } catch (error) {
     return explain(error);
+  }
+}
+
+/* ---------- Symptom search ---------- */
+
+export const SEARCH_MODEL = "google/gemini-embedding-2" as const;
+
+/** One vector per text, in order, for matching cases to a symptom description. */
+export async function embedTexts(texts: string[]): Promise<number[][]> {
+  try {
+    const result = await generateEmbeddings({ model: SEARCH_MODEL, input: texts });
+    const vectors = [...result.data].sort((a, b) => a.index - b.index).map((d) => d.embedding);
+    if (vectors.length !== texts.length || vectors.some((v) => !Array.isArray(v) || v.length === 0)) throw new AiError("The case search could not read your description just now. Please try again.");
+    return vectors as number[][];
+  } catch (error) {
+    if (error instanceof AiError) throw error;
+    if (error instanceof ConfigurationError || error instanceof AuthenticationError) throw new AiError("The case search is not set up yet. Ask the project owner to enable Lovable AI, then try again.");
+    if (error instanceof PaymentRequiredError) throw new AiError("The AI service has run out of credits. Please try the search again once credits are added.");
+    if (error instanceof RateLimitError) throw new AiError("The AI service is busy. Please wait a moment and search again.");
+    if (error instanceof GatewayError) {
+      console.error("[ai] search", error.code, error.message);
+      throw new AiError("The case search could not run just now. Please try again.");
+    }
+    throw error;
   }
 }

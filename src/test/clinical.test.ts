@@ -7,6 +7,9 @@ import {
   examExpired,
   nextDifficulty,
   recommendCases,
+  rankSymptomMatches,
+  caseSearchText,
+  SYMPTOM_MATCH_LIMIT,
   type AssessmentReport,
   type PatientFact,
   adjustReport,
@@ -224,5 +227,39 @@ describe("References", () => {
   it("students only get references a doctor has verified; AI suggestions start unverified", () => {
     expect(verifiedReferences(["An AI suggestion", { text: "Checked book", verified: true }, { text: "Unchecked", verified: false }])).toEqual(["Checked book"]);
     expect(verifiedReferences(null)).toEqual([]);
+  });
+});
+
+describe("Symptom search", () => {
+  it("shows the closest cases first and leaves out unrelated ones", () => {
+    const out = rankSymptomMatches([
+      { case_id: "far", similarity: 0.7 },
+      { case_id: "close", similarity: 0.83 },
+      { case_id: "unrelated", similarity: 0.5 },
+      { case_id: "near", similarity: 0.8 },
+    ]);
+    expect(out).toEqual(["close", "near"]);
+  });
+
+  it("shows nothing when no case is related to the description", () => {
+    expect(rankSymptomMatches([{ case_id: "a", similarity: 0.65 }, { case_id: "b", similarity: 0.5 }])).toEqual([]);
+    expect(rankSymptomMatches([])).toEqual([]);
+  });
+
+  it("never shows more than the limit", () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ case_id: `c${i}`, similarity: 0.9 - i * 0.001 }));
+    expect(rankSymptomMatches(many)).toHaveLength(SYMPTOM_MATCH_LIMIT);
+  });
+
+  it("matches on the complaint the patient describes, not on background history or identity", () => {
+    const text = caseSearchText({ title: "Omar", specialty: "Endodontics", topic: "Pulpal diagnosis", summary: "A painful molar." }, "My tooth hurts.", [
+      { id: "identity", category: "chief_complaint", answer: "My name is Omar." },
+      { id: "night", category: "pain", answer: "It wakes me at night." },
+      { id: "meds", category: "medications", answer: "I take metformin." },
+    ]);
+    expect(text).toContain("It wakes me at night.");
+    expect(text).toContain("My tooth hurts.");
+    expect(text).not.toContain("My name is Omar.");
+    expect(text).not.toContain("metformin");
   });
 });

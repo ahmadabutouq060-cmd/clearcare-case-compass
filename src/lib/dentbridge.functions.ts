@@ -8,9 +8,10 @@ import * as casework from "./casework.server";
 import * as sa from "./admin.server";
 import * as doc from "./doctor.server";
 import * as handover from "./handover.server";
+import * as caseSearch from "./case-search.server";
 import { HANDOVER_MAX, HANDOVER_MIN, handoverSummarySchema } from "./handover";
 import { AiError } from "./clinical-ai.server";
-import { CASE_TYPES, CLINICAL_RATINGS, DIFFICULTIES, LANGS, MODES, SPECIALTIES, USER_TABS, WORK_KINDS, casePayloadSchema, submissionDraftSchema } from "./clinical";
+import { SYMPTOM_QUERY_MAX, SYMPTOM_QUERY_MIN, CASE_TYPES, CLINICAL_RATINGS, DIFFICULTIES, LANGS, MODES, SPECIALTIES, USER_TABS, WORK_KINDS, casePayloadSchema, submissionDraftSchema } from "./clinical";
 
 const id = z.object({ id: z.string().uuid() });
 const lang = z.enum(LANGS);
@@ -36,6 +37,7 @@ export const removeRole = createServerFn({ method: "POST" }).middleware([require
 
 /* Student */
 export const getDashboard = createServerFn({ method: "GET" }).middleware([requireAccount]).handler(({ context }) => encounters.studentDashboard(context));
+export const findCasesBySymptoms = createServerFn({ method: "POST" }).middleware([requireAccount]).inputValidator(z.object({ description: z.string().trim().min(SYMPTOM_QUERY_MIN).max(SYMPTOM_QUERY_MAX) })).handler(({ data, context }) => recoverable(() => caseSearch.findCasesBySymptoms(context, data.description)));
 export const startEncounter = createServerFn({ method: "POST" }).middleware([requireAccount]).inputValidator(z.object({ caseId: z.string().uuid(), lang, preview: z.boolean().default(false), mode: z.enum(MODES).default("Independent") })).handler(({ data, context }) => encounters.startEncounter(context, data));
 export const getEncounter = createServerFn({ method: "GET" }).middleware([requireAccount]).inputValidator(id).handler(({ data, context }) => encounters.encounterView(context, data.id));
 export const sendPatientMessage = createServerFn({ method: "POST" }).middleware([requireAccount]).inputValidator(z.object({ id: z.string().uuid(), question: z.string().trim().min(1).max(1500) })).handler(({ data, context }) => recoverable(() => encounters.sendMessage(context, data)));

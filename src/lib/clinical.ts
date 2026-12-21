@@ -635,3 +635,43 @@ export function earnedAchievements(scored: { caseId: string; score: number }[], 
   if (specialties >= 3) out.push("explorer");
   return out;
 }
+
+/* ---------- Symptom search ---------- */
+
+export const SYMPTOM_QUERY_MIN = 10;
+export const SYMPTOM_QUERY_MAX = 1000;
+/** Most cases a symptom search shows. */
+export const SYMPTOM_MATCH_LIMIT = 6;
+/** Below this closeness a case is unrelated to the description, however few cases there are. */
+export const SYMPTOM_MATCH_FLOOR = 0.69;
+/** A case this much further from the description than the closest one is left out. */
+export const SYMPTOM_MATCH_GAP = 0.06;
+
+/** History that is similar across patients and would blur the match on symptoms. */
+const BACKGROUND_FACTS: readonly string[] = ["medical", "medications", "allergies", "social", "dental"];
+
+/**
+ * The text a case is matched on: what the library already shows plus what the patient says about
+ * the complaint in the interview. Never the diagnosis, answer key, examination results or rubric.
+ */
+export function caseSearchText(c: { title: string; specialty: string; topic: string | null; summary: string | null }, chiefComplaint: string, facts: Pick<PatientFact, "id" | "category" | "answer">[]): string {
+  const said = facts.filter((f) => f.id !== "identity" && !BACKGROUND_FACTS.includes(f.category)).map((f) => f.answer);
+  const text = [c.specialty, c.topic, c.summary, chiefComplaint, ...said]
+    .map((t) => (t ?? "").trim())
+    .filter(Boolean)
+    .join("\n");
+  return `title: ${c.title} | text: ${text}`.slice(0, 8000);
+}
+
+/** How a student's description is put to the search model. */
+export const symptomQueryText = (description: string) => `task: search result | query: ${description}`;
+
+/** Case ids to show for a symptom description, closest first. */
+export function rankSymptomMatches(scores: { case_id: string; similarity: number }[]): string[] {
+  const sorted = [...scores].sort((a, b) => b.similarity - a.similarity);
+  const best = sorted[0]?.similarity ?? 0;
+  return sorted
+    .filter((s) => s.similarity >= SYMPTOM_MATCH_FLOOR && best - s.similarity <= SYMPTOM_MATCH_GAP)
+    .slice(0, SYMPTOM_MATCH_LIMIT)
+    .map((s) => s.case_id);
+}

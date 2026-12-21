@@ -260,6 +260,36 @@ export type Database = {
           },
         ]
       }
+      case_search_vectors: {
+        Row: {
+          case_id: string
+          content_hash: string
+          embedding: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          case_id: string
+          content_hash: string
+          embedding: string
+          updated_at?: string
+        }
+        Update: {
+          case_id?: string
+          content_hash?: string
+          embedding?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_search_vectors_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: true
+            referencedRelation: "clinical_cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clinical_cases: {
         Row: {
           ai_generated: boolean
@@ -1204,6 +1234,13 @@ export type Database = {
       }
       is_clinician: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      match_case_vectors: {
+        Args: { case_ids: string[]; query: string }
+        Returns: {
+          case_id: string
+          similarity: number
+        }[]
+      }
       my_group_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_university: { Args: Record<PropertyKey, never>; Returns: string }
       save_clinical_case: {
